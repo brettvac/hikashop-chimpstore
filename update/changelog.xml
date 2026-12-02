@@ -11,7 +11,6 @@
             <item>Corrected the GitHub URL in the update server file.</item>
             <item>Corrected the plugin element name in the changelog.</item>
             <item>Fixed the update server and changelog URLs in the plugin manifest file.</item>
-            <item>Removed the language folder from the manifest file block.</item>
         </fix>
         <addition>
             <item>Added detection of order status changes to confirmed to ensure orders are synchronized when confirmed after creation.</item>

@@ -10,6 +10,7 @@
       <filename plugin="chimpstore">chimpstore.php</filename>
       <folder>fields</folder>
       <folder>helper</folder>
+      <folder>language</folder>
   </files>
   <languages>
       <language tag="en-GB">language/en-GB/plg_hikashop_chimpstore.ini</language>
