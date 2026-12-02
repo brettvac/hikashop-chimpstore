@@ -1,4 +1,4 @@
-# Chimpstore - Mailchimp & Hikashop E-commerce Integration
+# Hikashop Chimpstore Plugin
 
 Synchronize HikaShop customers and orders with a Mailchimp E-commerce Store, allowing purchases made through your Joomla website to be recorded in Mailchimp.
 
