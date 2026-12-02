@@ -1,11 +1,33 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <changelogs>
     <changelog>
-        <element>hikachimpstore</element>
+        <element>chimpstore</element>
+        <type>plugin</type>
+        <version>1.1</version>
+        <fix>
+            <item>Fixed an issue where Chimpstore synchronized orders upon creation instead of waiting for order confirmation.</item>
+            <item>Fixed order synchronization to trigger only when an order reaches the confirmed status.</item>
+            <item>Prevented synchronization of orders that remain in the created status.</item>
+            <item>Corrected the GitHub URL in the update server file.</item>
+            <item>Corrected the plugin element name in the changelog.</item>
+            <item>Fixed the update server and changelog URLs in the plugin manifest file.</item>
+            <item>Removed the language folder from the manifest file block.</item>
+        </fix>
+        <addition>
+            <item>Added detection of order status changes to confirmed to ensure orders are synchronized when confirmed after creation.</item>
+            <item>Added full order information retrieval, including products and billing address, when an order is confirmed.</item>
+            <item>Refactored order synchronization into a reusable method shared by order creation and order update events.</item>
+        </addition>
+        <change>
+            <item>Changed the GitHub repository name to hikashop-chimpstore.</item>
+        </change>
+    </changelog>
+    <changelog>
+        <element>chimpstore</element>
         <type>plugin</type>
         <version>1.0</version>
         <addition>
-            <item>Initial release of the Hikachimpstore Plugin.</item>
+            <item>Initial release of the Hikashop Chimpstore Plugin.</item>
         </addition>
     </changelog>
 </changelogs>

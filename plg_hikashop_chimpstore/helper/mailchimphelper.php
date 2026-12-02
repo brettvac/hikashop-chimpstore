@@ -2,7 +2,7 @@
 /**
  * @package     Joomla.Site
  * @subpackage  chimpstore
- * @version     1.0
+ * @version     1.1
  * @license     GNU General Public License version 2 or later
  */
 

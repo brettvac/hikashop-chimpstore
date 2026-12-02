@@ -1,8 +1,8 @@
 <?php
 /**
  * @package     Joomla.Site
- * @subpackage  chimpstore
- * @version     1.0
+ * @subpackage  plg_hikashop_chimpstore
+ * @version     1.1
  * @license     GNU General Public License version 2 or later
  */
 
@@ -38,7 +38,6 @@ class plgHikashopChimpstore extends hikashopPlugin
             return;
         }
 
-        // Load HikaShop's helper.
         if (!defined('DS')) {
             define('DS', DIRECTORY_SEPARATOR);
         }
@@ -64,9 +63,78 @@ class plgHikashopChimpstore extends hikashopPlugin
         }
     }
 
-    
+    /**
+     * A newly-created order can still be awaiting payment. Only synchronize
+     * orders which are already confirmed at creation time (for example,
+     * payment-free orders).
+     */
     public function onAfterOrderCreate(&$order, &$send_email)
     {
+        if (($order->order_status ?? '') !== 'confirmed') {
+            $this->debugLog(
+                'Order skipped: status is '
+                . (string) ($order->order_status ?? 'unknown')
+                . ', not confirmed.'
+            );
+            return;
+        }
+
+        $this->syncConfirmedOrder($order);
+    }
+
+    /**
+     * Synchronize only when an existing order changes to confirmed.
+     */
+    public function onAfterOrderUpdate(&$order, &$send_email)
+    {
+        $newStatus = (string) ($order->order_status ?? '');
+        $oldStatus = (string) ($order->old->order_status ?? '');
+
+        if ($newStatus !== 'confirmed' || $oldStatus === '' || $oldStatus === 'confirmed') {
+            return;
+        }
+
+        $orderId = (int) ($order->order_id ?? 0);
+        if ($orderId <= 0) {
+            $this->debugLog('Order confirmation skipped: order ID is missing.');
+            return;
+        }
+
+        $orderClass = hikashop_get('class.order');
+        $fullOrder = $orderClass
+            ? $orderClass->loadFullOrder($orderId, true, false)
+            : null;
+
+        if (!$fullOrder) {
+            $this->debugLog('Order confirmation skipped: could not load full order ' . $orderId . '.');
+            return;
+        }
+
+        $fullOrder->order_status = $newStatus;
+        $fullOrder->cart = (object) [
+            'products' => $fullOrder->products ?? [],
+            'billing_address' => $fullOrder->billing_address ?? null,
+        ];
+
+        $this->syncConfirmedOrder($fullOrder);
+    }
+
+    /**
+     * Synchronize one confirmed HikaShop order with Mailchimp.
+     */
+    private function syncConfirmedOrder($order): void
+    {
+        if (($order->order_status ?? '') !== 'confirmed') {
+            return;
+        }
+
+        if (empty($order->cart->products) && !empty($order->products)) {
+            $order->cart = (object) [
+                'products' => $order->products,
+                'billing_address' => $order->billing_address ?? null,
+            ];
+        }
+
         if (!$this->params) {
             return;
         }
@@ -78,7 +146,6 @@ class plgHikashopChimpstore extends hikashopPlugin
             return;
         }
 
-        // Retrieve the HikaShop customer.
         $userClass = hikashop_get('class.user');
         $user = $userClass
             ? $userClass->get((int) ($order->order_user_id ?? 0))
@@ -91,7 +158,6 @@ class plgHikashopChimpstore extends hikashopPlugin
             return;
         }
 
-        // Verify that order products are available.
         if (
             empty($order->cart->products)
             || !is_iterable($order->cart->products)
@@ -106,7 +172,6 @@ class plgHikashopChimpstore extends hikashopPlugin
             return;
         }
 
-        // Retrieve the Mailchimp campaign ID.
         $app = Factory::getApplication();
 
         $campaignId = $app->input->getString('mc_cid', '');
@@ -115,7 +180,6 @@ class plgHikashopChimpstore extends hikashopPlugin
             $campaignId = (string) $_COOKIE['mc_cid'];
         }
 
-        // Determine the order currency.
         $currencyCode = 'USD';
         $currencyId = (int) ($order->order_currency_id ?? 0);
 
@@ -132,7 +196,6 @@ class plgHikashopChimpstore extends hikashopPlugin
             }
         }
 
-        // Prepare order lines.
         $lines = [];
 
         foreach ($order->cart->products as $product) {
@@ -166,7 +229,6 @@ class plgHikashopChimpstore extends hikashopPlugin
             return;
         }
 
-        // Determine order information.
         $orderId = (string) (
             $order->order_number ?? $order->order_id ?? ''
         );
@@ -175,11 +237,8 @@ class plgHikashopChimpstore extends hikashopPlugin
             - (float) ($order->order_discount_price ?? 0)
             - (float) ($order->order_shipping_price ?? 0);
 
-
-        // Retrieve the customer's billing address.
         $billingAddress = $order->cart->billing_address ?? null;
 
-        // If the cart address is unavailable, retrieve it directly using the billing address ID.
         if (!$billingAddress) {
             $billingAddressId = (int) (
                 $order->order_billing_address_id ?? 0
@@ -223,15 +282,12 @@ class plgHikashopChimpstore extends hikashopPlugin
             . ($lastName !== '' ? 'yes' : 'no')
         );
 
-
-        // Create or update the Mailchimp customer.
         $customerData = [
             'id'            => $customerId,
             'email_address' => $email,
             'opt_in_status' => false,
         ];
 
-        // Never overwrite existing names with empty values.
         if ($firstName !== '') {
             $customerData['first_name'] = $firstName;
         }
@@ -260,8 +316,6 @@ class plgHikashopChimpstore extends hikashopPlugin
             . $customerId . '.'
         );
 
-
-        // Create the Mailchimp order.
         $orderData = [
             'id'            => $orderId,
             'customer'      => [
@@ -294,5 +348,4 @@ class plgHikashopChimpstore extends hikashopPlugin
             );
         }
     }
-
 }
